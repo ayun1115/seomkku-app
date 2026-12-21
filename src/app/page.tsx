@@ -29,10 +29,17 @@ async function AuthPanel() {
   await connection();
 
   let email: string | null = null;
+  let memories: { id: string; title: string }[] = [];
+  let listError = false;
   try {
     const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
     email = data.user?.email ?? null;
+    if (email) {
+      const res = await supabase.from("memories").select("id, title").order("created_at", { ascending: false }).limit(30);
+      if (res.error) listError = true;
+      else memories = res.data ?? [];
+    }
   } catch {
     return (
       <p role="alert" className="rounded-xl bg-red-100 px-4 py-3 text-sm text-red-700">
@@ -57,7 +64,30 @@ async function AuthPanel() {
       <p className="text-sm text-slate-600">
         <b className="break-all">{email}</b> 님, 환영해요!
       </p>
-      <p className="text-sm text-slate-500">아직 남긴 기억이 없어요. 곧 첫 기억을 남길 수 있어요.</p>
+      {listError ? (
+        <p role="alert" className="text-sm text-red-600">
+          기억 목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
+        </p>
+      ) : memories.length === 0 ? (
+        <p className="text-sm text-slate-500">아직 남긴 기억이 없어요. 첫 기억을 남겨 보세요!</p>
+      ) : (
+        <ul className="w-full divide-y divide-slate-100 text-left" aria-label="내 기억 목록">
+          {memories.map((m) => (
+            <li key={m.id} className="min-h-11 py-3 text-slate-700">
+              {m.title}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link
+        href="/record"
+        className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-sky-700 px-6 font-semibold text-white"
+      >
+        기억 남기기
+      </Link>
+      <Link href="/reset-password" className="inline-flex min-h-11 items-center text-sm text-sky-800 underline">
+        비밀번호 설정/변경
+      </Link>
       <form action="/auth/signout" method="post">
         <button type="submit" className="min-h-11 rounded-xl border border-sky-200 px-5 text-sky-800">
           로그아웃
