@@ -38,6 +38,12 @@ create policy "memories_update_own" on public.memories
 create policy "memories_delete_own" on public.memories
   for delete to authenticated using (user_id = auth.uid());
 
+-- 2-1) 로그인한 사용자만 이 테이블을 쓸 수 있게 허락 (Data API 접근 권한)
+--      새 Supabase 프로젝트는 이 허락이 자동으로 주어지지 않아서 꼭 필요해요.
+--      실제로 어떤 행을 볼 수 있는지는 위의 RLS 정책이 다시 걸러 줘요.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.memories to authenticated;
+
 -- 3) 사진 저장소(Storage): 비공개 버킷, 내 폴더만 접근
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('photos', 'photos', false, 5242880, array['image/jpeg','image/png','image/webp'])
